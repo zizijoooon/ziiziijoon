@@ -10,10 +10,10 @@ with sync_playwright() as p:
   assert page.locator('#startBtn').is_visible();page.screenshot(path=f'/tmp/zeynab-{width}.png');assert not errs,errs;page.close()
  page=b.new_page(viewport={'width':1280,'height':800});errs=[];page.on('pageerror',lambda e:errs.append(str(e)));page.goto(URL);page.wait_for_function("gameSnapshot().modelReady",timeout=30000);assert page.evaluate("gameSnapshot().renderer")=='3d';page.locator('#startBtn').click();page.keyboard.down('ArrowRight')
  # Jump before obstacles and gaps, checking only read-only player positions; no state manipulation.
- thresholds=[(500,75),(720,80),(895,75),(1180,75),(1550,75),(1830,80),(2050,75),(2390,75),(2700,80),(2860,75),(3305,75),(3600,80)]
- hazard_index={720:0,1830:1,2700:2,3600:3}
+ thresholds=[(500,110),(860,130),(1180,90),(1450,110),(1800,130),(2100,110),(2390,90),(2780,130),(3100,110),(3550,130)]
+ hazard_index={860:0,1800:1,2780:2,3550:3}
  used=set();start=time.monotonic(); maximum=0
- while time.monotonic()-start<75:
+ while time.monotonic()-start<100:
   s=page.evaluate('gameSnapshot()'); x=s['x']; maximum=max(maximum,x)
   if s['state'] in ['win','fail']:
    print('terminal:',s);break

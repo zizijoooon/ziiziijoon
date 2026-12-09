@@ -1,4 +1,6 @@
-The player character is adapted from Hiker by tevy.dev, licensed CC0 1.0.
-Original: https://tevy.dev/models/hiker
-Pack and provenance: https://github.com/alialaakhader-pixel/football-career/releases/tag/life-people-v1
-Three.js is MIT licensed; see vendor/THREE-LICENSE.txt.
+Main character adapted and optimized from Teen Girl (rigged), Grab3D, CC0 1.0:
+https://grab3d.com/models/characters/teen-girl/
+Other characters adapted from Hiker and Casual Walker by tevy.dev, CC0 1.0:
+https://tevy.dev/models/hiker
+https://tevy.dev/models/casual-walker
+Three.js is MIT (vendor/THREE-LICENSE.txt); cannon-es is MIT (vendor/CANNON-LICENSE.txt).
