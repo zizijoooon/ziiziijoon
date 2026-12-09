@@ -7,7 +7,7 @@ import {createPhysics} from './physics.js';
   const screens={start:document.getElementById('startScreen'),win:document.getElementById('winScreen'),fail:document.getElementById('failScreen')};
   const bg=new Image();bg.src='./assets/landscape.webp';
   const input={left:false,right:false,jump:false}; let jumpQueued=false, sound=true, audio=null;
-  let state='start',player,cam=0,time=0,celebrate=0,score=0,stars=[],hazards=[],last=0,accum=0;
+  let state='start',player,cam=0,time=0,celebrate=0,stumble=0,score=0,stars=[],hazards=[],last=0,accum=0;
   const ground=[{x:0,w:1180},{x:1255,w:1135},{x:2475,w:1650}];
   const boxes=[{x:500,y:406,w:48,h:44},{x:1450,y:406,w:48,h:44},{x:2100,y:401,w:50,h:49},{x:3100,y:406,w:48,h:44}];
   const platforms=[];
@@ -16,7 +16,7 @@ import {createPhysics} from './physics.js';
   const world=createWorld3D(canvas,{ground,boxes,platforms,starPoints,end:END});
   if(!world){ctx=canvas.getContext('2d');document.getElementById('loadStatus').textContent='نمایش سه‌بعدی در این مرورگر در دسترس نیست.'}
   else document.body.classList.add('three-dimensional');
-  const reset=()=>{physics.reset();player={x:85,y:G-74,w:44,h:74,vx:0,vy:0,grounded:true,coyote:0,facing:1,walk:0};cam=0;time=0;celebrate=0;score=0;stars=starPoints.map(([x,y])=>({x,y,taken:false}));hazards=[{base:860,range:30,x:860,y:G-66,w:38,h:66},{base:1800,range:35,x:1800,y:G-66,w:38,h:66},{base:2780,range:30,x:2780,y:G-66,w:38,h:66},{base:3550,range:35,x:3550,y:G-66,w:38,h:66}];input.left=input.right=input.jump=false;jumpQueued=false;updateHud()};
+  const reset=()=>{physics.reset();player={x:85,y:G-74,w:44,h:74,vx:0,vy:0,grounded:true,coyote:0,facing:1,walk:0};cam=0;time=0;celebrate=0;stumble=0;score=0;stars=starPoints.map(([x,y])=>({x,y,taken:false}));hazards=[{base:860,range:30,x:860,y:G-66,w:38,h:66},{base:1800,range:35,x:1800,y:G-66,w:38,h:66},{base:2780,range:30,x:2780,y:G-66,w:38,h:66},{base:3550,range:35,x:3550,y:G-66,w:38,h:66}];input.left=input.right=input.jump=false;jumpQueued=false;updateHud()};
   function updateHud(){const pct=state==='win'||state==='celebrate'?100:Math.max(0,Math.min(100,Math.round((player.x-85)/(END-85)*100)));document.getElementById('progressText').textContent=new Intl.NumberFormat('fa-IR').format(pct)+'٪';document.getElementById('progressBar').style.width=pct+'%';document.getElementById('scoreText').textContent=new Intl.NumberFormat('fa-IR').format(score)}
   const show=name=>{for(const [k,el] of Object.entries(screens))el.hidden=k!==name};
   function start(){reset();state='play';show(null);updateHud();enableAudio();last=0;}
@@ -26,13 +26,15 @@ import {createPhysics} from './physics.js';
   function win(){state='celebrate';celebrate=0;player.vx=0;player.vy=0;[523,659,784,1047].forEach((n,i)=>tone(n,.25,i*.13,'sine',.065));}
   function fail(){state='fail';tone(220,.22,0,'triangle');show('fail');updateHud()}
   const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
-  function step(dt){time+=dt;if(state==='celebrate'){celebrate+=dt;player.walk+=dt*7;if(celebrate>1.5){state='win';document.getElementById('finalScore').textContent=new Intl.NumberFormat('fa-IR').format(score);show('win');updateHud()}return}if(state!=='play')return;
-    hazards.forEach((h,i)=>h.x=h.base+Math.sin(time*1.1+i)*h.range);
+  function step(dt){time+=dt;if(state==='celebrate'){celebrate+=dt;player.walk+=dt*7;if(celebrate>1.5){state='win';document.getElementById('finalScore').textContent=new Intl.NumberFormat('fa-IR').format(score);show('win');updateHud()}return}
+    if(state!=='play'&&state!=='stumble')return;
+    hazards.forEach((h,i)=>{h.x=h.base+Math.sin(time*1.1+i)*h.range;h.speed=Math.cos(time*1.1+i)*h.range*1.1});
+    if(state==='stumble'){Object.assign(player,physics.step(dt,0,false,hazards));stumble+=dt;if(stumble>=.4)fail();return;}
     const dir=(input.right?1:0)-(input.left?1:0);
-    const motion=physics.step(dt,dir,jumpQueued);jumpQueued=false;Object.assign(player,motion);
+    const motion=physics.step(dt,dir,jumpQueued,hazards);jumpQueued=false;Object.assign(player,motion);
     if(motion.jumped)tone(420,.11,0,'sine',.035);if(dir){player.facing=dir;player.walk+=dt*(Math.abs(player.vx)>175?11:7)}
     for(const s of stars)if(!s.taken&&Math.hypot(player.x+player.w/2-s.x,player.y+player.h/2-s.y)<42){s.taken=true;score+=10;tone(760,.12,0,'sine',.04)}
-    if(hazards.some(h=>overlap({x:player.x+8,y:player.y+12,w:player.w-16,h:player.h-16},{x:h.x+4,y:h.y+4,w:h.w-8,h:h.h-4}))){fail();return}
+    if(motion.hitPerson){state='stumble';stumble=0;return}
     if(player.y>H+80){fail();return}if(player.x+player.w>=END){win();return}
     cam=Math.max(0,Math.min(END-740,player.x-250));updateHud();
   }
@@ -48,10 +50,10 @@ import {createPhysics} from './physics.js';
     c.fillStyle='#4f4245';c.beginPath();c.arc(16,24,1.5,0,Math.PI*2);c.arc(28,24,1.5,0,Math.PI*2);c.fill();c.strokeStyle='#b76d68';c.lineWidth=1.4;c.beginPath();c.arc(22,27,4,.2,Math.PI-.2);c.stroke();c.fillStyle='#e99c90';c.beginPath();c.arc(11,29,2.5,0,Math.PI*2);c.arc(33,29,2.5,0,Math.PI*2);c.fill();
     c.fillStyle='#9ecf9d';c.beginPath();c.ellipse(8,8,6,3,-.6,0,Math.PI*2);c.ellipse(11,5,6,3,.5,0,Math.PI*2);c.fill();c.restore()}
   function drawBackground(){ctx.fillStyle='#d9eee8';ctx.fillRect(0,0,W,H);if(bg.complete&&bg.naturalWidth){let shift=(cam*.025)%100;ctx.drawImage(bg,-50-shift,-18,W+200,H+40)}ctx.fillStyle='rgba(232,250,235,.14)';ctx.fillRect(0,0,W,H);ctx.save();ctx.globalAlpha=.5;ctx.fillStyle='#fff';for(let i=0;i<5;i++){const x=((i*250-time*5)%1300+1300)%1300-100,y=55+(i%3)*24;ctx.beginPath();ctx.ellipse(x,y,42,10,0,0,Math.PI*2);ctx.fill()}ctx.restore()}
-  function render(){if(world){world.render({state,player,cam,time,stars,hazards});return}drawBackground();ctx.save();ctx.translate(-cam,0);
+  function render(){if(world){world.render({state,player,cam,time,stars,hazards,boxes:player.blocks||boxes});return}drawBackground();ctx.save();ctx.translate(-cam,0);
     for(const g of ground){roundRect(ctx,g.x,G,g.w,110,0,'#d7a06c');ctx.fillStyle='#b77c55';ctx.fillRect(g.x,G+20,g.w,5);roundRect(ctx,g.x,G-5,g.w,18,8,'#7cbd81');ctx.fillStyle='#a7d497';for(let i=g.x+20;i<g.x+g.w;i+=65){ctx.beginPath();ctx.ellipse(i,G+3,13,3,0,0,7);ctx.fill()}}
     for(const p of platforms){roundRect(ctx,p.x,p.y,p.w,p.h,6,'#c9986d');roundRect(ctx,p.x,p.y-4,p.w,9,5,'#8dc58e')}
-    for(const b of boxes){roundRect(ctx,b.x,b.y,b.w,b.h,7,'#d99c6e','#b97d58');ctx.strokeStyle='#bd805a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x+9,b.y+9);ctx.lineTo(b.x+b.w-9,b.y+b.h-9);ctx.moveTo(b.x+b.w-9,b.y+9);ctx.lineTo(b.x+9,b.y+b.h-9);ctx.stroke()}
+    for(const b of (player.blocks||boxes)){roundRect(ctx,b.x,b.y,b.w,b.h,7,'#d99c6e','#b97d58');ctx.strokeStyle='#bd805a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x+9,b.y+9);ctx.lineTo(b.x+b.w-9,b.y+b.h-9);ctx.moveTo(b.x+b.w-9,b.y+9);ctx.lineTo(b.x+9,b.y+b.h-9);ctx.stroke()}
     for(const s of stars)if(!s.taken){ctx.save();ctx.translate(s.x,s.y+Math.sin(time*3+s.x)*3);star(ctx,0,0,12);ctx.restore()}
     for(const h of hazards){roundRect(ctx,h.x,h.y,h.w,h.h,15,'#d9918b');ctx.fillStyle='#fff5e7';ctx.beginPath();ctx.arc(h.x+12,h.y+15,4,0,7);ctx.arc(h.x+26,h.y+15,4,0,7);ctx.fill();ctx.fillStyle='#564c50';ctx.beginPath();ctx.arc(h.x+13,h.y+15,2,0,7);ctx.arc(h.x+27,h.y+15,2,0,7);ctx.fill();ctx.strokeStyle='#a55f62';ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x+19,h.y+23,5,.2,Math.PI-.2);ctx.stroke()}
     // Finish area: welcoming friends, sign and bunting.
@@ -60,17 +62,18 @@ import {createPhysics} from './physics.js';
     const mode=state==='celebrate'||state==='win'?'win':!player.grounded?'jump':Math.abs(player.vx)>15?'run':'idle';character(ctx,player.x+player.w/2,player.y,1,mode==='idle'?time:player.walk,mode,player.facing);if(state==='celebrate'||state==='win'){for(let i=0;i<12;i++){let x=END-130+(i*57)%330,y=280+Math.sin(time*4+i)*30;star(ctx,x,y,4+i%3,['#f5ca71','#f3a99a','#a9d4ac'][i%3])}}
     ctx.restore();
   }
-  let loadDone=false;function frame(t){if(!loadDone&&world){if(world.ready()){document.getElementById('startBtn').disabled=false;document.getElementById('loadStatus').textContent='';loadDone=true}else if(world.loadError()){document.getElementById('loadStatus').textContent='بارگذاری شخصیت‌ها ناموفق بود؛ صفحه را دوباره باز کنید.';loadDone=true}}if(!last)last=t;const delta=Math.min(.05,(t-last)/1000);last=t;accum+=delta;while(accum>=1/60){step(1/60);accum-=1/60}render();requestAnimationFrame(frame)}
+  let loadDone=false;function frame(t){if(!loadDone&&world){if(world.ready()){document.getElementById('startBtn').disabled=false;document.getElementById('loadStatus').textContent='';loadDone=true}else if(world.loadError()){document.getElementById('loadStatus').textContent='بارگذاری شخصیت‌ها ناموفق بود؛ صفحه را دوباره باز کنید.';loadDone=true}}if(!last)last=t;const delta=Math.min(.1,(t-last)/1000);last=t;accum+=delta;while(accum>=1/60){step(1/60);accum-=1/60}render();requestAnimationFrame(frame)}
   const keyMap={ArrowLeft:'left',ArrowRight:'right',Space:'jump',ArrowUp:'jump'};
   window.addEventListener('keydown',e=>{const k=keyMap[e.code];if(!k||state!=='play')return;e.preventDefault();if(k==='jump'&&!input.jump)jumpQueued=true;input[k]=true});
   window.addEventListener('keyup',e=>{const k=keyMap[e.code];if(!k)return;if(state==='play')e.preventDefault();input[k]=false});
   window.addEventListener('blur',()=>{input.left=input.right=input.jump=false});
+  document.addEventListener('visibilitychange',()=>{last=0;accum=0;if(document.hidden)input.left=input.right=input.jump=false});
   document.querySelectorAll('[data-key]').forEach(b=>{let active=false;const k=b.dataset.key;const down=e=>{if(state!=='play')return;e.preventDefault();enableAudio();active=true;b.setPointerCapture(e.pointerId);b.classList.add('active');if(k==='jump'&&!input.jump)jumpQueued=true;input[k]=true};const up=()=>{if(!active)return;active=false;b.classList.remove('active');input[k]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up)});
   ['startBtn','playAgain','retryBtn'].forEach(id=>document.getElementById(id).addEventListener('click',start));['homeBtn','failHome'].forEach(id=>document.getElementById(id).addEventListener('click',home));
   document.getElementById('soundButton').addEventListener('click',e=>{sound=!sound;e.currentTarget.setAttribute('aria-label',sound?'قطع صدا':'فعال کردن صدا');e.currentTarget.title=sound?'قطع صدا':'فعال کردن صدا';e.currentTarget.style.opacity=sound?'1':'.45';if(sound)enableAudio()});
   const portrait=document.getElementById('portrait').getContext('2d');character(portrait,130,26,2.9,0,'idle');
   // Read-only state snapshot permits real keyboard and touch end-to-end tests without manipulating the game.
-  Object.defineProperty(window,'gameSnapshot',{value:()=>Object.freeze({state,x:player.x,y:player.y,vy:player.vy,grounded:player.grounded,score,progress:state==='win'||state==='celebrate'?100:Math.round((player.x-85)/(END-85)*100),renderer:world?'3d':'2d-fallback',modelReady:world?world.ready():false,hazards:hazards.map(h=>({x:h.x}))})});
+  Object.defineProperty(window,'gameSnapshot',{value:()=>Object.freeze({state,x:player.x,y:player.y,vx:player.vx,vy:player.vy,grounded:player.grounded,score,progress:state==='win'||state==='celebrate'?100:Math.round((player.x-85)/(END-85)*100),renderer:world?'3d':'2d-fallback',modelReady:world?world.ready():false,boxes:player.blocks||boxes,hazards:hazards.map(h=>({x:h.x}))})});
   reset();show('start');requestAnimationFrame(frame);
   if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname)))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();

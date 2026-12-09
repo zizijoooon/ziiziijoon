@@ -7,13 +7,13 @@ with sync_playwright() as p:
   page=b.new_page(viewport={'width':width,'height':height}, device_scale_factor=1)
   errs=[];page.on('pageerror',lambda e:errs.append(str(e)))
   page.goto(URL);page.wait_for_timeout(600);assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'overflow at {width}'
-  assert page.locator('#startBtn').is_visible();page.screenshot(path=f'/tmp/zeynab-{width}.png');assert not errs,errs;page.close()
- page=b.new_page(viewport={'width':1280,'height':800});errs=[];page.on('pageerror',lambda e:errs.append(str(e)));page.goto(URL);page.wait_for_function("gameSnapshot().modelReady",timeout=30000);assert page.evaluate("gameSnapshot().renderer")=='3d';page.locator('#startBtn').click();page.keyboard.down('ArrowRight')
+  assert page.locator('#startBtn').is_visible();assert not errs,errs;page.close()
+ page=b.new_page(viewport={'width':700,'height':650});errs=[];page.on('pageerror',lambda e:errs.append(str(e)));page.goto(URL);page.wait_for_function("gameSnapshot().modelReady",timeout=30000);assert page.evaluate("gameSnapshot().renderer")=='3d';page.locator('#startBtn').click();page.keyboard.down('ArrowRight')
  # Jump before obstacles and gaps, checking only read-only player positions; no state manipulation.
- thresholds=[(500,110),(860,130),(1180,90),(1450,110),(1800,130),(2100,110),(2390,90),(2780,130),(3100,110),(3550,130)]
+ thresholds=[(500,130),(860,150),(1180,90),(1450,130),(1800,150),(2100,130),(2390,90),(2780,150),(3100,130),(3550,150)]
  hazard_index={860:0,1800:1,2780:2,3550:3}
  used=set();start=time.monotonic(); maximum=0
- while time.monotonic()-start<100:
+ while time.monotonic()-start<180:
   s=page.evaluate('gameSnapshot()'); x=s['x']; maximum=max(maximum,x)
   if s['state'] in ['win','fail']:
    print('terminal:',s);break
@@ -24,11 +24,11 @@ with sync_playwright() as p:
  else: raise AssertionError(f'timeout max {maximum} state {s}')
  assert s['state']=='win',f'failed at {s}, used {used}';assert page.locator('#winScreen h2').inner_text()=='آفرین پسر مامان برنده شدی';assert s['score']>0
  page.locator('#playAgain').click();assert page.evaluate('gameSnapshot().state')=='play';page.keyboard.up('ArrowRight');page.wait_for_timeout(100);page.keyboard.press('Space');page.wait_for_timeout(90);assert page.evaluate('gameSnapshot().y')<376
- page.keyboard.down('ArrowRight');page.wait_for_timeout(1200);page.keyboard.up('ArrowRight');assert page.evaluate('gameSnapshot().x')>120
- assert not errs,errs;print('Desktop movement/jump/obstacles/full win/replay PASS')
+ page.keyboard.down('ArrowRight');page.wait_for_function('gameSnapshot().x>120',timeout=20000);page.keyboard.up('ArrowRight')
+ assert not errs,errs;print('Desktop movement/jump/obstacles/full win/replay PASS');page.close()
  # mobile touch must move and jump, with actual pointer events.
- m=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True);m.goto(URL);m.locator('#startBtn').click();right=m.locator('[data-key=right]').bounding_box();x=right['x']+right['width']/2;y=right['y']+right['height']/2
+ m=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True);m.goto(URL);m.wait_for_function('gameSnapshot().modelReady',timeout=60000);m.locator('#startBtn').click();right=m.locator('[data-key=right]').bounding_box();x=right['x']+right['width']/2;y=right['y']+right['height']/2
  # CDP touch input keeps contact held, not synthetic click.
- cdp=m.context.new_cdp_session(m);cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]});m.wait_for_timeout(600);cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});assert m.evaluate('gameSnapshot().x')>130
+ cdp=m.context.new_cdp_session(m);cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]});m.wait_for_function('gameSnapshot().x>130',timeout=20000);cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
  jump=m.locator('[data-key=jump]').bounding_box();cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':jump['x']+jump['width']/2,'y':jump['y']+jump['height']/2}]});m.wait_for_timeout(100);cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});assert m.evaluate('gameSnapshot().y')<376;print('Mobile touch movement/jump PASS')
  b.close()

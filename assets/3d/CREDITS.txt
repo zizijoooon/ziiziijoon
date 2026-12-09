@@ -4,3 +4,9 @@ Other characters adapted from Hiker and Casual Walker by tevy.dev, CC0 1.0:
 https://tevy.dev/models/hiker
 https://tevy.dev/models/casual-walker
 Three.js is MIT (vendor/THREE-LICENSE.txt); cannon-es is MIT (vendor/CANNON-LICENSE.txt).
+Aspen tree by tevy.dev, CC0: https://tevy.dev/models/aspen
+Leafy grass by Charlotte Baglioni and wood planks by Amal Kumar, Poly Haven, CC0:
+https://polyhaven.com/a/leafy_grass
+https://polyhaven.com/a/wood_planks
+Forest Ground 04 by Rob Tuytel and Rico Cilliers, Poly Haven, CC0: https://polyhaven.com/a/forest_ground_04
+Forest background: AI-generated for this game.
