@@ -1,6 +1,7 @@
+import {createWorld3D} from './world3d.js';
 'use strict';
 (() => {
-  const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+  const canvas=document.getElementById('game'); let ctx;
   const W=960,H=540,G=450,END=3970;
   const screens={start:document.getElementById('startScreen'),win:document.getElementById('winScreen'),fail:document.getElementById('failScreen')};
   const bg=new Image();bg.src='./assets/landscape.webp';
@@ -10,6 +11,9 @@
   const boxes=[{x:500,y:406,w:48,h:44},{x:895,y:401,w:50,h:49},{x:1550,y:406,w:48,h:44},{x:2050,y:401,w:50,h:49},{x:2860,y:406,w:48,h:44},{x:3305,y:401,w:50,h:49}];
   const platforms=[{x:1090,y:350,w:105,h:16},{x:1250,y:340,w:100,h:16},{x:2270,y:350,w:115,h:16},{x:2470,y:344,w:110,h:16},{x:3060,y:340,w:130,h:16}];
   const starPoints=[[305,404],[510,364],[705,404],[920,360],[1140,312],[1300,301],[1460,404],[1575,365],[1770,404],[2075,360],[2320,312],[2520,305],[2720,404],[2885,365],[3120,300],[3330,360],[3550,404],[3740,404]];
+  const world=createWorld3D(canvas,{ground,boxes,platforms,starPoints,end:END});
+  if(!world)ctx=canvas.getContext('2d');
+  else document.body.classList.add('three-dimensional');
   const reset=()=>{player={x:85,y:G-74,w:44,h:74,vx:0,vy:0,grounded:true,coyote:0,facing:1,walk:0};cam=0;time=0;celebrate=0;score=0;stars=starPoints.map(([x,y])=>({x,y,taken:false}));hazards=[{base:720,range:35,x:720,y:G-39,w:38,h:39},{base:1830,range:55,x:1830,y:G-39,w:38,h:39},{base:2700,range:35,x:2700,y:G-39,w:38,h:39},{base:3600,range:55,x:3600,y:G-39,w:38,h:39}];input.left=input.right=input.jump=false;jumpQueued=false;updateHud()};
   function updateHud(){const pct=state==='win'||state==='celebrate'?100:Math.max(0,Math.min(100,Math.round((player.x-85)/(END-85)*100)));document.getElementById('progressText').textContent=new Intl.NumberFormat('fa-IR').format(pct)+'٪';document.getElementById('progressBar').style.width=pct+'%';document.getElementById('scoreText').textContent=new Intl.NumberFormat('fa-IR').format(score)}
   const show=name=>{for(const [k,el] of Object.entries(screens))el.hidden=k!==name};
@@ -21,7 +25,7 @@
   function fail(){state='fail';tone(220,.22,0,'triangle');show('fail');updateHud()}
   const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
   function step(dt){time+=dt;if(state==='celebrate'){celebrate+=dt;player.walk+=dt*7;if(celebrate>1.5){state='win';document.getElementById('finalScore').textContent=new Intl.NumberFormat('fa-IR').format(score);show('win');updateHud()}return}if(state!=='play')return;
-    hazards.forEach((h,i)=>h.x=h.base+Math.sin(time*1.75+i)*h.range);
+    hazards.forEach((h,i)=>h.x=h.base+Math.sin(time*1.1+i)*h.range);
     const dir=(input.right?1:0)-(input.left?1:0); const max=dir?225:0; player.vx += (dir*max-player.vx)*Math.min(1,dt*(dir?12:16)); if(dir){player.facing=dir;player.walk+=dt*(Math.abs(player.vx)>175?11:7)}
     if(player.grounded)player.coyote=.11;else player.coyote-=dt;
     if(jumpQueued&&player.coyote>0){player.vy=-470;player.grounded=false;player.coyote=0;tone(420,.11,0,'sine',.035)}jumpQueued=false;
@@ -47,7 +51,7 @@
     c.fillStyle='#4f4245';c.beginPath();c.arc(16,24,1.5,0,Math.PI*2);c.arc(28,24,1.5,0,Math.PI*2);c.fill();c.strokeStyle='#b76d68';c.lineWidth=1.4;c.beginPath();c.arc(22,27,4,.2,Math.PI-.2);c.stroke();c.fillStyle='#e99c90';c.beginPath();c.arc(11,29,2.5,0,Math.PI*2);c.arc(33,29,2.5,0,Math.PI*2);c.fill();
     c.fillStyle='#9ecf9d';c.beginPath();c.ellipse(8,8,6,3,-.6,0,Math.PI*2);c.ellipse(11,5,6,3,.5,0,Math.PI*2);c.fill();c.restore()}
   function drawBackground(){ctx.fillStyle='#d9eee8';ctx.fillRect(0,0,W,H);if(bg.complete&&bg.naturalWidth){let shift=(cam*.025)%100;ctx.drawImage(bg,-50-shift,-18,W+200,H+40)}ctx.fillStyle='rgba(232,250,235,.14)';ctx.fillRect(0,0,W,H);ctx.save();ctx.globalAlpha=.5;ctx.fillStyle='#fff';for(let i=0;i<5;i++){const x=((i*250-time*5)%1300+1300)%1300-100,y=55+(i%3)*24;ctx.beginPath();ctx.ellipse(x,y,42,10,0,0,Math.PI*2);ctx.fill()}ctx.restore()}
-  function render(){drawBackground();ctx.save();ctx.translate(-cam,0);
+  function render(){if(world){world.render({state,player,cam,time,stars,hazards});return}drawBackground();ctx.save();ctx.translate(-cam,0);
     for(const g of ground){roundRect(ctx,g.x,G,g.w,110,0,'#d7a06c');ctx.fillStyle='#b77c55';ctx.fillRect(g.x,G+20,g.w,5);roundRect(ctx,g.x,G-5,g.w,18,8,'#7cbd81');ctx.fillStyle='#a7d497';for(let i=g.x+20;i<g.x+g.w;i+=65){ctx.beginPath();ctx.ellipse(i,G+3,13,3,0,0,7);ctx.fill()}}
     for(const p of platforms){roundRect(ctx,p.x,p.y,p.w,p.h,6,'#c9986d');roundRect(ctx,p.x,p.y-4,p.w,9,5,'#8dc58e')}
     for(const b of boxes){roundRect(ctx,b.x,b.y,b.w,b.h,7,'#d99c6e','#b97d58');ctx.strokeStyle='#bd805a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x+9,b.y+9);ctx.lineTo(b.x+b.w-9,b.y+b.h-9);ctx.moveTo(b.x+b.w-9,b.y+9);ctx.lineTo(b.x+9,b.y+b.h-9);ctx.stroke()}
@@ -69,7 +73,7 @@
   document.getElementById('soundButton').addEventListener('click',e=>{sound=!sound;e.currentTarget.setAttribute('aria-label',sound?'قطع صدا':'فعال کردن صدا');e.currentTarget.title=sound?'قطع صدا':'فعال کردن صدا';e.currentTarget.style.opacity=sound?'1':'.45';if(sound)enableAudio()});
   const portrait=document.getElementById('portrait').getContext('2d');character(portrait,130,26,2.9,0,'idle');
   // Read-only state snapshot permits real keyboard and touch end-to-end tests without manipulating the game.
-  Object.defineProperty(window,'gameSnapshot',{value:()=>Object.freeze({state,x:player.x,y:player.y,vy:player.vy,grounded:player.grounded,score,progress:state==='win'||state==='celebrate'?100:Math.round((player.x-85)/(END-85)*100),hazards:hazards.map(h=>({x:h.x}))})});
+  Object.defineProperty(window,'gameSnapshot',{value:()=>Object.freeze({state,x:player.x,y:player.y,vy:player.vy,grounded:player.grounded,score,progress:state==='win'||state==='celebrate'?100:Math.round((player.x-85)/(END-85)*100),renderer:world?'3d':'2d-fallback',modelReady:world?world.ready():false,hazards:hazards.map(h=>({x:h.x}))})});
   reset();show('start');requestAnimationFrame(frame);
   if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname)))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();

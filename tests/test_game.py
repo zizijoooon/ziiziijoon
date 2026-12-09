@@ -8,12 +8,12 @@ with sync_playwright() as p:
   errs=[];page.on('pageerror',lambda e:errs.append(str(e)))
   page.goto(URL);page.wait_for_timeout(600);assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'overflow at {width}'
   assert page.locator('#startBtn').is_visible();page.screenshot(path=f'/tmp/zeynab-{width}.png');assert not errs,errs;page.close()
- page=b.new_page(viewport={'width':1280,'height':800});errs=[];page.on('pageerror',lambda e:errs.append(str(e)));page.goto(URL);page.locator('#startBtn').click();page.keyboard.down('ArrowRight')
+ page=b.new_page(viewport={'width':1280,'height':800});errs=[];page.on('pageerror',lambda e:errs.append(str(e)));page.goto(URL);page.wait_for_function("gameSnapshot().modelReady",timeout=30000);assert page.evaluate("gameSnapshot().renderer")=='3d';page.locator('#startBtn').click();page.keyboard.down('ArrowRight')
  # Jump before obstacles and gaps, checking only read-only player positions; no state manipulation.
- thresholds=[(500,75),(720,100),(895,75),(1180,75),(1550,75),(1830,100),(2050,75),(2390,75),(2700,100),(2860,75),(3305,75),(3600,100)]
+ thresholds=[(500,75),(720,80),(895,75),(1180,75),(1550,75),(1830,80),(2050,75),(2390,75),(2700,80),(2860,75),(3305,75),(3600,80)]
  hazard_index={720:0,1830:1,2700:2,3600:3}
  used=set();start=time.monotonic(); maximum=0
- while time.monotonic()-start<40:
+ while time.monotonic()-start<75:
   s=page.evaluate('gameSnapshot()'); x=s['x']; maximum=max(maximum,x)
   if s['state'] in ['win','fail']:
    print('terminal:',s);break

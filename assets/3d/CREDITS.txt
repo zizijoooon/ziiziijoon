@@ -1,0 +1,4 @@
+The player character is adapted from Hiker by tevy.dev, licensed CC0 1.0.
+Original: https://tevy.dev/models/hiker
+Pack and provenance: https://github.com/alialaakhader-pixel/football-career/releases/tag/life-people-v1
+Three.js is MIT licensed; see vendor/THREE-LICENSE.txt.
