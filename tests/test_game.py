@@ -10,14 +10,15 @@ with sync_playwright() as p:
   assert page.locator('#startBtn').is_visible();page.screenshot(path=f'/tmp/zeynab-{width}.png');assert not errs,errs;page.close()
  page=b.new_page(viewport={'width':1280,'height':800});errs=[];page.on('pageerror',lambda e:errs.append(str(e)));page.goto(URL);page.locator('#startBtn').click();page.keyboard.down('ArrowRight')
  # Jump before obstacles and gaps, checking only read-only player positions; no state manipulation.
- thresholds=[(500,75),(895,75),(1180,75),(1550,75),(1830,165),(2050,75),(2390,75),(2860,75),(3305,75),(3600,165)]
+ thresholds=[(500,75),(720,100),(895,75),(1180,75),(1550,75),(1830,100),(2050,75),(2390,75),(2700,100),(2860,75),(3305,75),(3600,100)]
+ hazard_index={720:0,1830:1,2700:2,3600:3}
  used=set();start=time.monotonic(); maximum=0
  while time.monotonic()-start<40:
   s=page.evaluate('gameSnapshot()'); x=s['x']; maximum=max(maximum,x)
   if s['state'] in ['win','fail']:
    print('terminal:',s);break
   for i,(ob,lead) in enumerate(thresholds):
-   if i not in used and x>=ob-lead and s['grounded']:
+   if i not in used and x>=(s['hazards'][hazard_index[ob]]['x'] if ob in hazard_index else ob)-lead and s['grounded']:
     page.keyboard.press('Space');used.add(i);break
   page.wait_for_timeout(24)
  else: raise AssertionError(f'timeout max {maximum} state {s}')

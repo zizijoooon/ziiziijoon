@@ -10,8 +10,8 @@
   const boxes=[{x:500,y:406,w:48,h:44},{x:895,y:401,w:50,h:49},{x:1550,y:406,w:48,h:44},{x:2050,y:401,w:50,h:49},{x:2860,y:406,w:48,h:44},{x:3305,y:401,w:50,h:49}];
   const platforms=[{x:1090,y:350,w:105,h:16},{x:1250,y:340,w:100,h:16},{x:2270,y:350,w:115,h:16},{x:2470,y:344,w:110,h:16},{x:3060,y:340,w:130,h:16}];
   const starPoints=[[305,404],[510,364],[705,404],[920,360],[1140,312],[1300,301],[1460,404],[1575,365],[1770,404],[2075,360],[2320,312],[2520,305],[2720,404],[2885,365],[3120,300],[3330,360],[3550,404],[3740,404]];
-  const reset=()=>{player={x:85,y:G-74,w:44,h:74,vx:0,vy:0,grounded:true,coyote:0,facing:1,walk:0};cam=0;time=0;celebrate=0;score=0;stars=starPoints.map(([x,y])=>({x,y,taken:false}));hazards=[{base:1830,range:55,x:1830,y:G-39,w:38,h:39},{base:3600,range:55,x:3600,y:G-39,w:38,h:39}];input.left=input.right=input.jump=false;jumpQueued=false;updateHud()};
-  function updateHud(){const pct=state==='win'||state==='celebrate'?100:Math.max(0,Math.min(100,Math.round((player.x-85)/(END-85)*100)));document.getElementById('progressText').textContent=new Intl.NumberFormat('fa-IR').format(pct)+'٪';document.getElementById('progressBar').style.width=pct+'%';document.getElementById('scoreText').textContent=new Intl.NumberFormat('fa-IR').format(score);document.getElementById('hudStatus').textContent=state==='play'?'در حال بازی':state==='win'?'به مقصد رسیدی':state==='fail'?'تلاش مجدد':'آمادهٔ شروع'}
+  const reset=()=>{player={x:85,y:G-74,w:44,h:74,vx:0,vy:0,grounded:true,coyote:0,facing:1,walk:0};cam=0;time=0;celebrate=0;score=0;stars=starPoints.map(([x,y])=>({x,y,taken:false}));hazards=[{base:720,range:35,x:720,y:G-39,w:38,h:39},{base:1830,range:55,x:1830,y:G-39,w:38,h:39},{base:2700,range:35,x:2700,y:G-39,w:38,h:39},{base:3600,range:55,x:3600,y:G-39,w:38,h:39}];input.left=input.right=input.jump=false;jumpQueued=false;updateHud()};
+  function updateHud(){const pct=state==='win'||state==='celebrate'?100:Math.max(0,Math.min(100,Math.round((player.x-85)/(END-85)*100)));document.getElementById('progressText').textContent=new Intl.NumberFormat('fa-IR').format(pct)+'٪';document.getElementById('progressBar').style.width=pct+'%';document.getElementById('scoreText').textContent=new Intl.NumberFormat('fa-IR').format(score)}
   const show=name=>{for(const [k,el] of Object.entries(screens))el.hidden=k!==name};
   function start(){reset();state='play';show(null);updateHud();enableAudio();last=0;}
   function home(){state='start';reset();show('start');updateHud()}
@@ -21,7 +21,7 @@
   function fail(){state='fail';tone(220,.22,0,'triangle');show('fail');updateHud()}
   const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
   function step(dt){time+=dt;if(state==='celebrate'){celebrate+=dt;player.walk+=dt*7;if(celebrate>1.5){state='win';document.getElementById('finalScore').textContent=new Intl.NumberFormat('fa-IR').format(score);show('win');updateHud()}return}if(state!=='play')return;
-    hazards.forEach((h,i)=>h.x=h.base+Math.sin(time*1.5+i)*h.range);
+    hazards.forEach((h,i)=>h.x=h.base+Math.sin(time*1.75+i)*h.range);
     const dir=(input.right?1:0)-(input.left?1:0); const max=dir?225:0; player.vx += (dir*max-player.vx)*Math.min(1,dt*(dir?12:16)); if(dir){player.facing=dir;player.walk+=dt*(Math.abs(player.vx)>175?11:7)}
     if(player.grounded)player.coyote=.11;else player.coyote-=dt;
     if(jumpQueued&&player.coyote>0){player.vy=-470;player.grounded=false;player.coyote=0;tone(420,.11,0,'sine',.035)}jumpQueued=false;

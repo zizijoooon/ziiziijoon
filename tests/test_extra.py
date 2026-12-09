@@ -7,8 +7,8 @@ with sync_playwright() as p:
  while time.monotonic()-start<13:
   s=page.evaluate('gameSnapshot()');x=s['x']
   if s['state']=='fail':break
-  for i,ob in enumerate([500,895]):
-   if i not in used and x>ob-75 and s['grounded']:page.keyboard.press('Space');used.add(i)
+  for i,ob in enumerate([500,720,895]):
+   if i not in used and x>(s['hazards'][0]['x']-100 if ob==720 else ob-75) and s['grounded']:page.keyboard.press('Space');used.add(i)
   page.wait_for_timeout(30)
  assert s['state']=='fail',s;assert page.locator('#failScreen').is_visible();page.keyboard.up('ArrowRight');page.locator('#retryBtn').click();assert page.evaluate('gameSnapshot().state')=='play';print('Gap -> fail and retry PASS')
  # Get same failure then exercise the home button.
@@ -16,12 +16,12 @@ with sync_playwright() as p:
  while time.monotonic()-start<13:
   s=page.evaluate('gameSnapshot()');x=s['x']
   if s['state']=='fail':break
-  for i,ob in enumerate([500,895]):
-   if i not in used and x>ob-75 and s['grounded']:page.keyboard.press('Space');used.add(i)
+  for i,ob in enumerate([500,720,895]):
+   if i not in used and x>(s['hazards'][0]['x']-100 if ob==720 else ob-75) and s['grounded']:page.keyboard.press('Space');used.add(i)
   page.wait_for_timeout(30)
  assert s['state']=='fail';page.keyboard.up('ArrowRight');page.locator('#failHome').click();assert page.locator('#startScreen').is_visible();print('Return to home PASS')
  # Service worker has installed and cached all assets; actual offline navigation should load and run.
  page.wait_for_function("navigator.serviceWorker.controller !== null",timeout=10000)
- page.wait_for_function("caches.open('zeynab-journey-v1').then(c=>c.keys()).then(x=>x.length>=6)")
+ page.wait_for_function("caches.open('zeynab-journey-v2').then(c=>c.keys()).then(x=>x.length>=6)")
  c.set_offline(True);page.reload(wait_until='load');page.locator('#startBtn').click();assert page.evaluate('gameSnapshot().state')=='play';print('Offline reload and start PASS')
  b.close()
