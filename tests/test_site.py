@@ -16,7 +16,17 @@ with sync_playwright() as p:
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(width,path,page.evaluate('document.documentElement.scrollWidth'))
    assert page.locator('.nav a[aria-current="page"]').count()==1,(width,path)
    assert page.locator('canvas').evaluate('(e)=>e.width>0'),(width,path)
-   if path=='index.html' and width!=320:page.screenshot(path=f'/home/user/site-home-{width}.png',full_page=True)
+   for img in page.locator('img').all():
+    assert img.evaluate('(i)=>i.complete && i.naturalWidth > 0'),(width,path,img.get_attribute('src'))
+   if path in ('index.html','projects.html'):
+    assert page.locator('.project-card').count()==2
+    assert page.locator('.project-card .app-icon').count()==2
+    assert page.locator('.project-card .myket-badge').count()==2
+   if path in ('circle.html','python.html'):
+    expected='com.amirkeshvari.circledrawing' if path=='circle.html' else 'com.pydo.codess'
+    assert page.locator('.detail-info .myket-badge').get_attribute('href')=='https://myket.ir/app/'+expected
+   if path=='contact.html': assert page.locator('.contact-icon img').count()==4
+   if path in ('index.html','contact.html','circle.html') and width!=320:page.screenshot(path=f'/home/user/new-{path[:-5]}-{width}.png',full_page=True)
   page.goto(BASE+'contact.html',wait_until='networkidle');page.locator('.loader').wait_for(state='hidden')
   page.locator('[data-copy="@Dr_am1r"]').click();assert page.evaluate('navigator.clipboard.readText()')=='@Dr_am1r'
   page.locator('[data-copy="@Doctor_PiTeR"]').click();assert page.evaluate('navigator.clipboard.readText()')=='@Doctor_PiTeR'
